@@ -1,0 +1,5 @@
+__pycache__/
+collector.env
+collector/services.json
+secrets/*
+!secrets/README

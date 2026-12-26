@@ -1,0 +1,8 @@
+{
+  "nodes": {"main": "pve1", "second": "pve2"},
+  "services": [
+    {"id": "dns",       "guest": 101,  "kuma": "pi-?hole"},
+    {"id": "docker",    "guest": 102,  "kuma": "portainer"},
+    {"id": "vpn",       "guest": null, "kuma": "vpn"}
+  ]
+}

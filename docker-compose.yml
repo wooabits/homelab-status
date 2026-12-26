@@ -1,0 +1,41 @@
+# Two containers that can't reach each other. They only share a folder with one small file in it.
+services:
+  web:                                  # public side: static files, no keys, no way to reach the servers
+    image: nginxinc/nginx-unprivileged:stable-alpine
+    restart: unless-stopped
+    ports: ["8080:8080"]
+    volumes:
+      - ./site:/srv:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - data:/data:ro
+    networks: [web]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+  collector:                            # private side: holds the view-only key, writes status.json
+    image: python:3.13-alpine
+    restart: unless-stopped
+    init: true                          # lets it stop at once instead of after 10 s
+    command: ["python", "-u", "/app/collect.py"]
+    user: "10001:10001"
+    env_file: collector.env
+    volumes:
+      - ./collector:/app:ro
+      - ./secrets:/run/secrets:ro
+      - data:/data
+    networks: [collector]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    depends_on:
+      init: {condition: service_completed_successfully}
+  init:                                 # makes the shared folder writable for the collector, then exits
+    image: python:3.13-alpine
+    command: ["chown", "10001:10001", "/data"]
+    volumes: [data:/data]
+    network_mode: none
+volumes: {data: {}}
+networks: {web: {}, collector: {}}
